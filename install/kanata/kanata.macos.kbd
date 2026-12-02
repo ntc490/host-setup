@@ -1,0 +1,142 @@
+;; Kanata config for macOS (MacBook Pro built-in keyboard), mirroring the
+;; Kubocho QMK "default" keymap. Run by hand:
+;;   sudo kanata --cfg install/kanata/kanata.macos.kbd
+;; Requires kanata >= 1.12.0 (defhands, tap-hold-opposite-hand*, prior-idle).
+;;
+;; One standalone file per platform, on purpose. Differences from
+;; kanata.linux.kbd (everything else is identical; `diff` the two to check):
+;;   - defcfg: macos-dev-names-include instead of linux-dev
+;;   - Power layer line start/end -> Cmd+Left / Cmd+Right (Home/End on Linux)
+;;   - comments about macOS Fn keys / Caps Lock delay
+;;
+;; QMK setting                    -> kanata equivalent used here
+;;   TAPPING_TERM 220             -> $hold-time 220
+;;   PERMISSIVE_HOLD+CHORDAL_HOLD -> tap-hold-opposite-hand-release + defhands
+;;   FLOW_TAP_TERM 150            -> tap-hold-require-prior-idle 150
+;;   QUICK_TAP_TERM (=TAPPING_TERM)-> (tap-repress-timeout $hold-time): tap,
+;;                                   then press and hold again within 220ms
+;;                                   = the letter auto-repeating, not the mod
+;;   thumbs '*' in chordal layout -> (unknown-hand hold): keys not in defhands
+;;                                   (space, Tab, Return, Delete, ...) can
+;;                                   complete a hold, e.g. Shift(d) + Space
+;;
+;; Layers (same positions as the Kubocho):
+;;   hold G or H -> nums    hold T -> fkeys    hold Caps -> power (tap = Tab)
+;; Chord: C+V = Backspace (not on the nums layer, where C/V are Esc/[ ).
+;;
+;; Safety: kanata exits if you hold Left Ctrl + Space + Esc (physical keys).
+
+(defcfg
+  process-unmapped-keys yes
+  concurrent-tap-hold yes           ;; also required by defchordsv2
+  tap-hold-require-prior-idle 150   ;; = QMK FLOW_TAP_TERM
+
+  ;; Without a device filter kanata grabs EVERY keyboard on macOS, so a
+  ;; plugged-in Kubocho would get these home row mods on top of its own.
+  ;; Run `sudo kanata --list` to see device names, then uncomment and adjust:
+  macos-dev-names-include ("Apple Internal Keyboard / Trackpad")
+)
+
+(defhands
+  (left  q w e r t a s d f g z x c v b)
+  (right y u i o p h j k l ; n m , . /))
+
+(defsrc
+  caps
+  q    w    e    r    t    y    u    i    o    p
+  a    s    d    f    g    h    j    k    l    ;
+  z    x    c    v    b    n    m    ,    .    /
+  spc
+)
+
+(defvar
+  hold-time 220
+)
+
+(defalias
+  ;; Home row mods: Cmd Opt Shift Ctrl | Ctrl Shift Opt Cmd (as on the Kubocho;
+  ;; right Shift on K so both shifts are distinct).
+  ;; neutral-keys + (neutral ignore): the other home row mods (and G/H) on the SAME hand
+  ;; don't settle a mod as a tap, so A+S+D can be held together and then all
+  ;; become mods when a key on the other hand is pressed (QMK Chordal Hold's
+  ;; same-hand tap-hold exception). Other same-hand keys still settle as taps.
+  a (tap-hold-opposite-hand-release $hold-time a lmet (timeout hold) (unknown-hand hold) (tap-repress-timeout $hold-time) (neutral-keys a s d f g) (neutral ignore))
+  s (tap-hold-opposite-hand-release $hold-time s lalt (timeout hold) (unknown-hand hold) (tap-repress-timeout $hold-time) (neutral-keys a s d f g) (neutral ignore))
+  d (tap-hold-opposite-hand-release $hold-time d lsft (timeout hold) (unknown-hand hold) (tap-repress-timeout $hold-time) (neutral-keys a s d f g) (neutral ignore))
+  f (tap-hold-opposite-hand-release $hold-time f lctl (timeout hold) (unknown-hand hold) (tap-repress-timeout $hold-time) (neutral-keys a s d f g) (neutral ignore))
+  j (tap-hold-opposite-hand-release $hold-time j lctl (timeout hold) (unknown-hand hold) (tap-repress-timeout $hold-time) (neutral-keys h j k l ;) (neutral ignore))
+  k (tap-hold-opposite-hand-release $hold-time k rsft (timeout hold) (unknown-hand hold) (tap-repress-timeout $hold-time) (neutral-keys h j k l ;) (neutral ignore))
+  l (tap-hold-opposite-hand-release $hold-time l lalt (timeout hold) (unknown-hand hold) (tap-repress-timeout $hold-time) (neutral-keys h j k l ;) (neutral ignore))
+  ; (tap-hold-opposite-hand-release $hold-time ; lmet (timeout hold) (unknown-hand hold) (tap-repress-timeout $hold-time) (neutral-keys h j k l ;) (neutral ignore))
+
+  ;; Layer taps. Opposite-hand rule as on the Kubocho: hold G (left) for the
+  ;; right-hand numpad, H (right) for the left-hand symbols, T for F-keys.
+  nums (layer-while-held nums)
+  fkys (layer-while-held fkeys)
+  pwr  (layer-while-held power)
+  g (tap-hold-opposite-hand-release $hold-time g @nums (timeout hold) (unknown-hand hold) (tap-repress-timeout $hold-time) (neutral-keys a s d f) (neutral ignore))
+  h (tap-hold-opposite-hand-release $hold-time h @nums (timeout hold) (unknown-hand hold) (tap-repress-timeout $hold-time) (neutral-keys j k l ;) (neutral ignore))
+  t (tap-hold-opposite-hand-release $hold-time t @fkys (timeout hold) (unknown-hand hold) (tap-repress-timeout $hold-time))
+
+  ;; Caps: Tab on tap, Power layer on hold. Caps isn't in defhands, so plain
+  ;; tap-hold-release; no prior-idle so the layer is reachable right after typing.
+  ctab (tap-hold-release $hold-time $hold-time tab @pwr (require-prior-idle 0))
+
+  ;; Numbers-layer mods (right hand) and Ctrl/{ on F
+  n4 (tap-hold-opposite-hand-release $hold-time 4 lctl (timeout hold) (unknown-hand hold) (tap-repress-timeout $hold-time) (neutral-keys h j k l ;) (neutral ignore))
+  n5 (tap-hold-opposite-hand-release $hold-time 5 rsft (timeout hold) (unknown-hand hold) (tap-repress-timeout $hold-time) (neutral-keys h j k l ;) (neutral ignore))
+  n6 (tap-hold-opposite-hand-release $hold-time 6 lalt (timeout hold) (unknown-hand hold) (tap-repress-timeout $hold-time) (neutral-keys h j k l ;) (neutral ignore))
+  nq (tap-hold-opposite-hand-release $hold-time ' lmet (timeout hold) (unknown-hand hold) (tap-repress-timeout $hold-time) (neutral-keys h j k l ;) (neutral ignore))
+  lcb (tap-hold-opposite-hand-release $hold-time S-[ lctl (timeout hold) (unknown-hand hold) (tap-repress-timeout $hold-time) (neutral-keys a s d f g) (neutral ignore))
+  rcb S-]
+
+  ;; Power layer actions
+  cw    (caps-word-toggle 5000)   ;; Caps Word (QMK: CW_TOGG / hold D+K)
+  nxtw  M-grv                     ;; next window of the same app (Cmd+`)
+  lhome M-left                    ;; start of line (Cmd+Left)
+  lend  M-rght                    ;; end of line (Cmd+Right)
+  scrlb (macro C-h [ C-b)         ;; tmux/herdr scrollback: prefix, copy mode, page up
+)
+
+(defchordsv2
+  (c v) bspc 50 all-released (nums)
+)
+
+(deflayer base
+  @ctab
+  q    w    e    r    @t   y    u    i    o    p
+  @a   @s   @d   @f   @g   @h   @j   @k   @l   @;
+  z    x    c    v    b    n    m    ,    .    /
+  spc
+)
+
+;; Numbers: same as the Kubocho NUMS layer. Blank left home row keeps the
+;; base home row mods; Space = 0 (the Kubocho has 0 on the Space thumb).
+(deflayer nums
+  _
+  grv  _    _    S-9  S-0  =    7    8    9    \
+  _    _    _    @lcb @rcb -    @n4  @n5  @n6  @nq
+  _    _    esc  [    ]    .    1    2    3    _
+  0
+)
+
+;; F-keys: on a MacBook the function row may need the Fn key or "Use F1, F2,
+;; etc. as standard function keys"; kanata sends real F-key codes here.
+(deflayer fkeys
+  _
+  _    _    _    _    _    f10  f7   f8   f9   f13
+  _    _    _    _    _    f11  f4   f5   f6   f14
+  _    _    _    _    _    f12  f1   f2   f3   f15
+  _
+)
+
+;; Power: Caps Lock / Caps Word on the left; paging, scrollback, arrows,
+;; next-window, line start/end on the right.
+;; (macOS adds a short delay to Caps Lock, so hold the caps key a beat longer.)
+(deflayer power
+  _
+  _    _    _    _    _    pgdn pgup @scrlb _   _
+  caps @cw  _    _    _    left down up   rght _
+  _    _    _    _    _    @nxtw @lhome @lend _ _
+  _
+)

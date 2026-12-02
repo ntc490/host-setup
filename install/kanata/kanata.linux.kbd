@@ -1,11 +1,13 @@
-;; Kanata config for the MacBook Pro built-in keyboard, mirroring the Kubocho
-;; QMK "default" keymap and the X1 Carbon kanata config.
+;; Kanata config for Linux (ThinkPad X1 Carbon / ASUS X202EV built-in keyboard), mirroring
+;; the Kubocho QMK "default" keymap. install/kanata.sh installs it as
+;; /etc/kanata.kbd and runs it from kanata.service.
 ;; Requires kanata >= 1.12.0 (defhands, tap-hold-opposite-hand*, prior-idle).
 ;;
-;; Differences from the X1 Carbon file (everything else is identical):
-;;   - defcfg: no linux-dev; see the macos-dev-names-include note below
-;;   - Power layer Home/End -> Cmd+Left / Cmd+Right (line start/end on macOS)
-;;   - the old "(multi f24 ...)" wrappers are gone (see note at the bottom)
+;; One standalone file per platform, on purpose. Differences from
+;; kanata.macos.kbd (everything else is identical; `diff` the two to check):
+;;   - defcfg: linux-dev instead of macos-dev-names-include
+;;   - Power layer line start/end -> Home / End (Cmd+Left/Right on macOS)
+;;   - comments about macOS Fn keys / Caps Lock delay
 ;;
 ;; QMK setting                    -> kanata equivalent used here
 ;;   TAPPING_TERM 220             -> $hold-time 220
@@ -29,10 +31,13 @@
   concurrent-tap-hold yes           ;; also required by defchordsv2
   tap-hold-require-prior-idle 150   ;; = QMK FLOW_TAP_TERM
 
-  ;; Without a device filter kanata grabs EVERY keyboard on macOS, so a
-  ;; plugged-in Kubocho would get these home row mods on top of its own.
-  ;; Run `sudo kanata --list` to see device names, then uncomment and adjust:
-  macos-dev-names-include ("Apple Internal Keyboard / Trackpad")
+  ;; Without a device filter kanata grabs EVERY keyboard, so a plugged-in
+  ;; Kubocho would get these home row mods on top of its own. This is the
+  ;; built-in (i8042 PS/2) keyboard -- the same path on the ThinkPad X1 Carbon
+  ;; and the ASUS X202EV. External USB keyboards never appear here (they're
+  ;; pci-...-usb-...-event-kbd). If the path is missing kanata fails to start
+  ;; rather than grabbing everything. Check with `ls /dev/input/by-path/`.
+  linux-dev /dev/input/by-path/platform-i8042-serio-0-event-kbd
 )
 
 (defhands
@@ -52,7 +57,7 @@
 )
 
 (defalias
-  ;; Home row mods: Cmd Opt Shift Ctrl | Ctrl Shift Opt Cmd (as on the Kubocho;
+  ;; Home row mods: Super Alt Shift Ctrl | Ctrl Shift Alt Super (as on the Kubocho;
   ;; right Shift on K so both shifts are distinct).
   ;; neutral-keys + (neutral ignore): the other home row mods (and G/H) on the SAME hand
   ;; don't settle a mod as a tap, so A+S+D can be held together and then all
@@ -90,9 +95,9 @@
 
   ;; Power layer actions
   cw    (caps-word-toggle 5000)   ;; Caps Word (QMK: CW_TOGG / hold D+K)
-  nxtw  M-grv                     ;; next window of the same app (Cmd+`)
-  lhome M-left                    ;; start of line (Cmd+Left)
-  lend  M-rght                    ;; end of line (Cmd+Right)
+  nxtw  M-grv                     ;; Super+` (bind it in niri to use it)
+  lhome home                      ;; start of line
+  lend  end                       ;; end of line
   scrlb (macro C-h [ C-b)         ;; tmux/herdr scrollback: prefix, copy mode, page up
 )
 
@@ -118,8 +123,7 @@
   0
 )
 
-;; F-keys: on a MacBook the function row may need the Fn key or "Use F1, F2,
-;; etc. as standard function keys"; kanata sends real F-key codes here.
+;; F-keys: kanata sends real F-key codes here.
 (deflayer fkeys
   _
   _    _    _    _    _    f10  f7   f8   f9   f13
@@ -130,7 +134,6 @@
 
 ;; Power: Caps Lock / Caps Word on the left; paging, scrollback, arrows,
 ;; next-window, line start/end on the right.
-;; (macOS adds a short delay to Caps Lock, so hold the caps key a beat longer.)
 (deflayer power
   _
   _    _    _    _    _    pgdn pgup @scrlb _   _
@@ -138,8 +141,3 @@
   _    _    _    _    _    @nxtw @lhome @lend _ _
   _
 )
-
-;; Note on "(multi f24 ...)": the old macbook config wrapped each home row mod
-;; in (multi f24 ...). The Linux config dropped that because it "often causes
-;; issues", and nothing here relies on it. If you had a macOS-specific reason
-;; for it, wrap the a/s/d/f/j/k/l/; aliases the same way again.

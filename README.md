@@ -150,7 +150,7 @@ test/run-in-container.sh  run setup.sh in throwaway podman containers per distro
   (Arch only). Gated on DMI + distro, so it's a no-op everywhere else. Runs the
   members in `install/carbon-x1/` (`bt`: bluez + blueman + service; `sound`:
   alsa-utils/sof-firmware + the PipeWire stack; `kanata`: AUR kanata + the
-  `kanata.kbd` config in `/etc` + a systemd unit, for home-row mods; `power`:
+  `kanata.linux.kbd` config as `/etc/kanata.kbd` + a systemd unit, for home-row mods; `power`:
   tlp + a 75-80% battery charge-threshold drop-in + systemd-rfkill mask). Add
   more by dropping a `*.sh` in that directory.
 - **arch-niri** — an *Arch-only desktop group* for the niri (scrollable-tiling
