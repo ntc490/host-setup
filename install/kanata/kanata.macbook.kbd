@@ -11,6 +11,9 @@
 ;;   TAPPING_TERM 220             -> $hold-time 220
 ;;   PERMISSIVE_HOLD+CHORDAL_HOLD -> tap-hold-opposite-hand-release + defhands
 ;;   FLOW_TAP_TERM 150            -> tap-hold-require-prior-idle 150
+;;   QUICK_TAP_TERM (=TAPPING_TERM)-> (tap-repress-timeout $hold-time): tap,
+;;                                   then press and hold again within 220ms
+;;                                   = the letter auto-repeating, not the mod
 ;;   thumbs '*' in chordal layout -> (unknown-hand hold): keys not in defhands
 ;;                                   (space, Tab, Return, Delete, ...) can
 ;;                                   complete a hold, e.g. Shift(d) + Space
@@ -50,35 +53,39 @@
 
 (defalias
   ;; Home row mods: Cmd Opt Shift Ctrl | Ctrl Shift Opt Cmd (as on the Kubocho;
-  ;; right Shift on K so both shifts are distinct)
-  a (tap-hold-opposite-hand-release $hold-time a lmet (timeout hold) (unknown-hand hold))
-  s (tap-hold-opposite-hand-release $hold-time s lalt (timeout hold) (unknown-hand hold))
-  d (tap-hold-opposite-hand-release $hold-time d lsft (timeout hold) (unknown-hand hold))
-  f (tap-hold-opposite-hand-release $hold-time f lctl (timeout hold) (unknown-hand hold))
-  j (tap-hold-opposite-hand-release $hold-time j lctl (timeout hold) (unknown-hand hold))
-  k (tap-hold-opposite-hand-release $hold-time k rsft (timeout hold) (unknown-hand hold))
-  l (tap-hold-opposite-hand-release $hold-time l lalt (timeout hold) (unknown-hand hold))
-  ; (tap-hold-opposite-hand-release $hold-time ; lmet (timeout hold) (unknown-hand hold))
+  ;; right Shift on K so both shifts are distinct).
+  ;; neutral-keys + (neutral ignore): the other home row mods (and G/H) on the SAME hand
+  ;; don't settle a mod as a tap, so A+S+D can be held together and then all
+  ;; become mods when a key on the other hand is pressed (QMK Chordal Hold's
+  ;; same-hand tap-hold exception). Other same-hand keys still settle as taps.
+  a (tap-hold-opposite-hand-release $hold-time a lmet (timeout hold) (unknown-hand hold) (tap-repress-timeout $hold-time) (neutral-keys a s d f g) (neutral ignore))
+  s (tap-hold-opposite-hand-release $hold-time s lalt (timeout hold) (unknown-hand hold) (tap-repress-timeout $hold-time) (neutral-keys a s d f g) (neutral ignore))
+  d (tap-hold-opposite-hand-release $hold-time d lsft (timeout hold) (unknown-hand hold) (tap-repress-timeout $hold-time) (neutral-keys a s d f g) (neutral ignore))
+  f (tap-hold-opposite-hand-release $hold-time f lctl (timeout hold) (unknown-hand hold) (tap-repress-timeout $hold-time) (neutral-keys a s d f g) (neutral ignore))
+  j (tap-hold-opposite-hand-release $hold-time j lctl (timeout hold) (unknown-hand hold) (tap-repress-timeout $hold-time) (neutral-keys h j k l ;) (neutral ignore))
+  k (tap-hold-opposite-hand-release $hold-time k rsft (timeout hold) (unknown-hand hold) (tap-repress-timeout $hold-time) (neutral-keys h j k l ;) (neutral ignore))
+  l (tap-hold-opposite-hand-release $hold-time l lalt (timeout hold) (unknown-hand hold) (tap-repress-timeout $hold-time) (neutral-keys h j k l ;) (neutral ignore))
+  ; (tap-hold-opposite-hand-release $hold-time ; lmet (timeout hold) (unknown-hand hold) (tap-repress-timeout $hold-time) (neutral-keys h j k l ;) (neutral ignore))
 
   ;; Layer taps. Opposite-hand rule as on the Kubocho: hold G (left) for the
   ;; right-hand numpad, H (right) for the left-hand symbols, T for F-keys.
   nums (layer-while-held nums)
   fkys (layer-while-held fkeys)
   pwr  (layer-while-held power)
-  g (tap-hold-opposite-hand-release $hold-time g @nums (timeout hold) (unknown-hand hold))
-  h (tap-hold-opposite-hand-release $hold-time h @nums (timeout hold) (unknown-hand hold))
-  t (tap-hold-opposite-hand-release $hold-time t @fkys (timeout hold) (unknown-hand hold))
+  g (tap-hold-opposite-hand-release $hold-time g @nums (timeout hold) (unknown-hand hold) (tap-repress-timeout $hold-time) (neutral-keys a s d f) (neutral ignore))
+  h (tap-hold-opposite-hand-release $hold-time h @nums (timeout hold) (unknown-hand hold) (tap-repress-timeout $hold-time) (neutral-keys j k l ;) (neutral ignore))
+  t (tap-hold-opposite-hand-release $hold-time t @fkys (timeout hold) (unknown-hand hold) (tap-repress-timeout $hold-time))
 
   ;; Caps: Tab on tap, Power layer on hold. Caps isn't in defhands, so plain
   ;; tap-hold-release; no prior-idle so the layer is reachable right after typing.
   ctab (tap-hold-release $hold-time $hold-time tab @pwr (require-prior-idle 0))
 
   ;; Numbers-layer mods (right hand) and Ctrl/{ on F
-  n4 (tap-hold-opposite-hand-release $hold-time 4 lctl (timeout hold) (unknown-hand hold))
-  n5 (tap-hold-opposite-hand-release $hold-time 5 rsft (timeout hold) (unknown-hand hold))
-  n6 (tap-hold-opposite-hand-release $hold-time 6 lalt (timeout hold) (unknown-hand hold))
-  nq (tap-hold-opposite-hand-release $hold-time ' lmet (timeout hold) (unknown-hand hold))
-  lcb (tap-hold-opposite-hand-release $hold-time S-[ lctl (timeout hold) (unknown-hand hold))
+  n4 (tap-hold-opposite-hand-release $hold-time 4 lctl (timeout hold) (unknown-hand hold) (tap-repress-timeout $hold-time) (neutral-keys h j k l ;) (neutral ignore))
+  n5 (tap-hold-opposite-hand-release $hold-time 5 rsft (timeout hold) (unknown-hand hold) (tap-repress-timeout $hold-time) (neutral-keys h j k l ;) (neutral ignore))
+  n6 (tap-hold-opposite-hand-release $hold-time 6 lalt (timeout hold) (unknown-hand hold) (tap-repress-timeout $hold-time) (neutral-keys h j k l ;) (neutral ignore))
+  nq (tap-hold-opposite-hand-release $hold-time ' lmet (timeout hold) (unknown-hand hold) (tap-repress-timeout $hold-time) (neutral-keys h j k l ;) (neutral ignore))
+  lcb (tap-hold-opposite-hand-release $hold-time S-[ lctl (timeout hold) (unknown-hand hold) (tap-repress-timeout $hold-time) (neutral-keys a s d f g) (neutral ignore))
   rcb S-]
 
   ;; Power layer actions
